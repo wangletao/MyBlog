@@ -1,0 +1,86 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getPosts, minutes, plainText } from '../lib/posts';
+const posts = (await getPosts()).slice(0, 5);
+---
+<Layout title="首页">
+  <section class="intro" aria-labelledby="hello">
+    <div>
+      <h1 id="hello">你好，我是 <span>LT</span>。</h1>
+      <p>于方寸之间，记录所见、所思、所行。</p>
+    </div>
+    <img src="/mountains.webp" alt="一叶小舟经过水墨山峦，远处一轮红日" width="1902" height="827" fetchpriority="high" />
+  </section>
+  <section class="recent" aria-labelledby="recent">
+    <header>
+      <h2 id="recent">近来写的</h2>
+      <a href="/posts/">全部文章 <svg width="19" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+    </header>
+    {posts.map(post => (
+      <a class="story" href={`/posts/${post.id}/`}>
+        <time datetime={post.data.date.toISOString()}>
+          {post.data.date.toLocaleDateString('sv-SE', {timeZone:'Asia/Shanghai'}).replaceAll('-', '.')}
+        </time>
+        <div>
+          <h3>{post.data.title}</h3>
+          <p>{post.data.description || plainText(post).slice(0,85) + '…'}</p>
+          <div class="byline">
+            {post.data.topics.length > 0 && <span>{post.data.topics.join(' · ')}</span>}
+            约 {minutes(post)} 分钟
+          </div>
+        </div>
+        <svg class="arrow" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </a>
+    ))}
+  </section>
+</Layout>
+
+<style>
+  .intro { display: flex; align-items: center; position: relative; margin: clamp(30px,5vw,68px) 0 clamp(40px,6vw,80px); min-height: 225px }
+  .intro div { position: relative; z-index: 1; padding-left: 1.2%; flex: 1 }
+  .intro h1 { font: 700 clamp(2rem, 4vw, 3.25rem)/1.35 var(--song); letter-spacing: .035em; white-space: nowrap }
+  .intro h1 span { font: 500 1.08em/1 Georgia, 'Times New Roman', serif; letter-spacing: -.045em }
+  .intro p { font: 400 clamp(.975rem, 1.55vw, 1.19rem)/1.8 var(--song); color: var(--soft); margin-top: 1rem; letter-spacing: .045em }
+  .intro img {
+    display: block; width: 63%; height: auto; margin-right: -2.5%; mix-blend-mode: multiply;
+    mask-image: linear-gradient(to right, transparent, black 11%, black 93%, transparent);
+  }
+  :global([data-theme=dark]) .intro img { mix-blend-mode: screen; filter: invert(1) hue-rotate(180deg) brightness(.91) }
+  .recent { margin: 0 1.2% clamp(3rem, 8vw, 6.5rem) }
+  .recent header, .recent header a { display: flex; align-items: center }
+  .recent header { justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: .85rem }
+  .recent h2 { font: 700 1.43rem/1.6 var(--song); display: flex; align-items: center; gap: .75rem; letter-spacing: .075em }
+  .recent h2::before { content: ''; display: inline-block; height: .85em; width: 4px; background: var(--accent); border-radius: 1px 2px 1px 1px; transform: rotate(3deg) }
+  .recent header a { font-size: .875rem; gap: .45rem; color: var(--soft); min-height: 38px }
+  .recent header a:hover { color: var(--accent) }
+  svg { stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; fill: none }
+  .story { display: grid; grid-template-columns: 8.7rem 1fr auto; align-items: start; gap: 1.5rem; padding: 2.1rem 0 }
+  .story + .story { border-top: 1px dashed var(--line) }
+  time { color: var(--soft); font: 1.05rem/2.1 Georgia, serif; font-variant-numeric: tabular-nums; letter-spacing: .055em }
+  .story h3 { font: 700 clamp(1.35rem, 2.6vw, 1.62rem)/1.4 var(--song); letter-spacing: .025em; overflow-wrap: anywhere }
+  .story p { color: var(--soft); font: 1.03rem/1.9 var(--song); margin: .65rem 0 1rem; max-width: 42em; overflow-wrap: anywhere }
+  .byline { display: flex; align-items: center; gap: 12px; font: .815rem/1.5 var(--sans); color: var(--soft) }
+  .byline span { color: var(--accent); display: inline-flex; align-items: center; gap: 12px }
+  .byline span::after { content: ''; width: 3px; height: 3px; background: var(--soft); border-radius: 50%; opacity: .65 }
+  .arrow { align-self: center; color: var(--soft); transition: transform .2s }
+  .story:hover .arrow { color: var(--accent); transform: translateX(4px) }
+  @media(max-width: 840px) {
+    .intro img { width: 56% }
+    .story { grid-template-columns: 6.8rem 1fr auto }
+  }
+  @media(max-width: 700px) {
+    .intro { flex-direction: column-reverse; gap: 1.4rem; margin: 1.65rem 0 3rem }
+    .intro div { width: 100%; padding-left: 0 }
+    .intro h1 { font-size: clamp(1.95rem, 7vw, 2.5rem) }
+    .intro p { margin-top: .5rem; letter-spacing: .015em; font-size: clamp(.89rem, 4vw, 1.08rem) }
+    .intro img { width: 100%; max-width: 460px; margin: auto }
+    .recent { margin: 0 0 2rem }
+    .recent h2 { font-size: 1.2rem; gap: .55rem }
+    .recent header { padding-bottom: .35rem }
+    .recent header a { font-size: .81rem }
+    .story { display: flex; flex-direction: column; padding: 1.25rem 0; gap: .4rem }
+    time { font-size: .9rem; line-height: 1.5 }
+    .story p { margin: .4rem 0 .8rem; font-size: 1rem }
+    .arrow { display: none }
+  }
+</style>

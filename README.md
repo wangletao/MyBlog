@@ -1,6 +1,6 @@
 # LT手记
 
-[首页](https://myblog.wangletao.workers.dev/) · [文章](https://myblog.wangletao.workers.dev/posts/) · [光影](https://myblog.wangletao.workers.dev/photos/) · [RSS](https://myblog.wangletao.workers.dev/rss.xml)
+[封面](https://myblog.wangletao.workers.dev/) · [首页](https://myblog.wangletao.workers.dev/home/) · [文章](https://myblog.wangletao.workers.dev/posts/) · [光影](https://myblog.wangletao.workers.dev/photos/) · [RSS](https://myblog.wangletao.workers.dev/rss.xml)
 
 用 Astro 从本地 Markdown 生成静态页面，推送到 GitHub 的 `main` 分支后由 Cloudflare Workers 自动部署。文章和相册分别使用两个仅提供静态资源的 Worker。
 
@@ -8,6 +8,12 @@
 - `lt-photos` 发布[公开相册目录](https://lt-photos.wangletao.workers.dev/photos.json)、缩略图和高清展示图。发布照片不需要推送 GitHub。
 
 在 `photos/周末散步/` 放入选好的照片。先用 `npm run photos -- "周末散步" --check` 本地检查。首次在电脑上运行 `npm run photos:login` 登录 Cloudflare，之后用 `npm run photos -- "周末散步" --publish` 发布。详见[相册发布指南](docs/photos.md)。
+
+## 调整封面
+
+打开根网址会看到竖排题签。点击「进入主页」前往 `/home/`，点击左上角的 LT 印章可返回封面。收藏 `/home/`、文章或相册链接就能直接访问。
+
+编辑 `src/data/cover.json` 即可更换封面文字和配图。`initials` 和 `title` 分别是横排缩写和竖排标题，`lines` 中每一项为一列题词，从右向左排列，`button` 是入口文字。`image` 和 `seal` 分别是山水画和印章，填入相对于 `public/` 的网站路径，例如 `/images/landscape.webp`。建议使用浅底的横幅插画，并在预览中检查浅色和深色效果。
 
 ## 本地写作
 
@@ -53,7 +59,8 @@ git push origin main
 
 | 位置 | 内容 |
 | --- | --- |
-| `src/pages/index.astro`、`src/pages/about.astro` | 首页简介、最近文章和关于页 |
+| `src/pages/index.astro`、`src/data/cover.json` | 竖排题签封面、文案和配图 |
+| `src/pages/home.astro`、`src/pages/about.astro` | 首页简介、最近文章和关于页 |
 | `src/layouts/Layout.astro`、`src/styles/global.css` | 导航、页脚、字体、主题颜色 |
 | `src/lib/posts.ts`、`src/content.config.ts` | 分类、排序、阅读时间和文章字段 |
 | `src/pages/posts/`、`src/components/PostBody.astro` | 归档、阅读页、代码复制和图片查看 |
