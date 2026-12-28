@@ -12,11 +12,11 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test tests/*.test.mjs",
-    "photos": "node scripts/photos.mjs"
+    "photos": "node --use-env-proxy --env-file-if-exists=gallery/.env.local scripts/photos.mjs",
+    "photos:login": "node --env-file-if-exists=gallery/.env.local node_modules/wrangler/bin/wrangler.js login --scopes account:read user:read workers_scripts:write"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
-    "@aws-sdk/client-s3": "^3.1197.0",
     "astro": "^7.5.3",
     "sharp": "^0.35.6"
   },

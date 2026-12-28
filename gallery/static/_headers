@@ -1,0 +1,10 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+/photos.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store
+
+/media/*
+  Cache-Control: public, max-age=3600

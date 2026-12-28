@@ -2,7 +2,12 @@
 
 [首页](https://myblog.wangletao.workers.dev/) · [文章](https://myblog.wangletao.workers.dev/posts/) · [光影](https://myblog.wangletao.workers.dev/photos/) · [RSS](https://myblog.wangletao.workers.dev/rss.xml)
 
-用 Astro 从本地 Markdown 生成静态页面，推送到 GitHub 的 `main` 分支后由 Cloudflare Workers 自动部署。相册可选用私有 R2，未连接时网站和空相册仍可正常使用。
+用 Astro 从本地 Markdown 生成静态页面，推送到 GitHub 的 `main` 分支后由 Cloudflare Workers 自动部署。文章和相册分别使用两个仅提供静态资源的 Worker。
+
+- `myblog` 发布博客，包含「光影」页面。
+- `lt-photos` 发布[公开相册目录](https://lt-photos.wangletao.workers.dev/photos.json)、缩略图和高清展示图。发布照片不需要推送 GitHub。
+
+在 `photos/周末散步/` 放入选好的照片。先用 `npm run photos -- "周末散步" --check` 本地检查。首次在电脑上运行 `npm run photos:login` 登录 Cloudflare，之后用 `npm run photos -- "周末散步" --publish` 发布。详见[相册发布指南](docs/photos.md)。
 
 ## 本地写作
 
@@ -52,7 +57,7 @@ git push origin main
 | `src/layouts/Layout.astro`、`src/styles/global.css` | 导航、页脚、字体、主题颜色 |
 | `src/lib/posts.ts`、`src/content.config.ts` | 分类、排序、阅读时间和文章字段 |
 | `src/pages/posts/`、`src/components/PostBody.astro` | 归档、阅读页、代码复制和图片查看 |
-| `src/data/photos.json`、`scripts/photos.mjs` | 相册公开索引和本地发布命令 |
-| `astro.config.mjs`、`wrangler.jsonc`、`worker/` | 网站地址、静态资源和图片读取 |
+| `gallery/`、`scripts/photos*.mjs` | 独立相册配置、图片处理和本地发布 |
+| `astro.config.mjs`、`wrangler.jsonc` | 博客网址与静态资源 |
 
-`npm test` 离线测试相册。运行 `npm run build` 后可以用 `npm run preview` 查看静态页面，或用 `npx wrangler dev` 同时检查 Worker 路由。测试环境没有线上相册数据。更换域名时同步更新 `astro.config.mjs` 和相册的 `SITE_URL`，并保留原文章和订阅地址的跳转。
+`npm test` 离线测试相册。运行 `npm run build` 后可以用 `npm run preview` 查看静态页面，或用 `npx wrangler dev` 同时检查 Worker 路由。本地「光影」页面会读取独立相册的公开目录。更换相册域名时，同步更新页面与发布脚本中的地址。

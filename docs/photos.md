@@ -1,67 +1,49 @@
 # 发布「光影」相册
 
-空相册可以直接上线。首次发布照片前，需要把 Cloudflare 的私有 R2 存储桶接到网站。完成一次配置后，每次发布只需运行一条命令。
+读者访问 [LT手记 · 光影](https://myblog.wangletao.workers.dev/photos/)。博客从 [lt-photos 的公开目录](https://lt-photos.wangletao.workers.dev/photos.json) 读取相册名和照片标题，先加载缩略图，点开时加载高清展示图。发布照片只更新 `lt-photos`，不用推送 GitHub 或重新构建博客。
 
-## 平时如何发布
+## 第一次发布
 
-在项目根目录创建 `photos/周末散步/`，放入准备公开的 JPEG、PNG、WebP 或 AVIF 照片。只处理这一层目录中的常规图片文件，跳过隐藏文件和符号链接。HEIC 或 RAW 请先转成 JPEG。
+1. 在项目根目录安装依赖。新电脑建议使用 Node.js 24 LTS 的最新维护版本，运行 `npm ci`。
+2. 在 `photos/` 下为相册建一个文件夹，例如 `photos/周末散步/`，把想公开的照片放进去。支持 JPEG、PNG、WebP 和 AVIF。HEIC、RAW 请先转成 JPEG。只处理当前相册目录中的普通图片文件。
+3. 运行 `npm run photos:login`，在浏览器中授权本机的 Cloudflare Wrangler。请选择拥有 `wangletao.workers.dev` 的账号。此命令请求读取用户和账号信息、写入 Workers 脚本所需的权限。请勿向他人发送授权链接、密钥或验证码。
+4. 按下面的步骤检查和发布。以后在同一台电脑上，授权有效时无需再次登录。
 
-**相册名和文件名会公开。** 例如 `photos/周末散步/雨后.jpg` 的相册名是「周末散步」，标题是「雨后」。发布前检查这些文字和画面里是否有姓名、门牌等隐私信息。脚本会去掉 EXIF 定位信息，无法去掉拍进画面的文字。
+**目录和展示图对所有人公开。** 文件夹名用作相册名，文件名去掉扩展名后用作标题。例如 `photos/周末散步/雨后.jpg` 会显示为「周末散步」里的「雨后」。发布前请检查文件名以及画面中的人脸、门牌等信息。
 
-可先在本地查看图片数量、体积和将公开的标题。这一步无需账号，不会上传或修改文件。
+## 平时发照片
+
+只检查本地文件和公开标题，省略 `--check` 也会进入这个模式。
 
 ```sh
 npm run photos -- "周末散步" --check
 ```
 
-确认后，在与远程同步的 `main` 分支运行下列命令。
+可选的部署预演会读取已有的公开目录，检查旧图是否完整、文件总数是否超限，并在本机打包。不会上传照片。
+
+```sh
+npm run photos -- "周末散步" --dry-run
+```
+
+确认整批照片都可以公开后，执行一次发布。
 
 ```sh
 npm run photos -- "周末散步" --publish
 ```
 
-1. 脚本将每张照片转正并生成两张 WebP，长边分别不超过 600 和 2400 像素。原图保留在本地，请单独备份。
-2. 脚本把两种尺寸上传至私有 R2，通过对象长度和摘要元数据校验。相册内已上传且相同的文件会跳过写入。
-3. 全部成功后，脚本只提交 `src/data/photos.json`，推送到 `wangletao/MyBlog` 的 `main` 分支。Cloudflare 据此自动部署。上传失败时已上线相册保持不变。
-4. 脚本会等待部署，核对线上相册页面并逐张检查两个图片地址。看到「已验证公开相册和本批图片」即可访问 [/photos/](https://myblog.wangletao.workers.dev/photos/)。
+命令最后会核对公开目录和本批两种尺寸的图片。看到「照片已验证」后，刷新「光影」即可看到新照片。首次部署覆盖由控制台创建的同名静态站时，Wrangler 可能会提示确认，先核实目标为 `lt-photos`。
 
-省略 `--publish` 默认只检查本地。不要同时运行多个发布命令。公开仓库会保留索引历史，访客也可以保存展示图。
+## 文件、容量与费用
 
-## 首次连接 R2
+- 脚本根据拍摄方向转正图片，移除 EXIF 等元数据，包括 GPS。每张照片生成两个 WebP 文件，长边分别不超过 600 和 2400 像素。原图保持不变，请另行备份。
+- `photos/`、`.cache/`、`gallery/.env.local` 都已被 Git 忽略。请勿将原图放进 `public/` 或 `gallery/static/`。相册名称、标题和展示图存放在 Cloudflare 的公开静态站点。
+- 按 [Workers 免费版限制](https://developers.cloudflare.com/workers/platform/limits/)预留 3 个文件位置后，上限为 9,998 张照片，每个文件最多 25 MiB。达到上限时工具会中止本次发布。
+- 两个 Worker 都只提供静态资源。按 [Cloudflare 静态资源计费说明](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)，直接匹配静态文件的请求免费且不限次数。这个方案没有启用 R2、收费图片转换或付费套餐。
 
-1. 在网站所在的 Cloudflare 账号中检查 [R2 的开通条件](https://developers.cloudflare.com/r2/get-started/)和[费用](https://developers.cloudflare.com/r2/pricing/)。确认后创建默认区域的私有存储桶，例如 `lt-journal-photos`。保持桶的公开访问关闭。
-2. 检查仓库根目录的 `wrangler.jsonc`。如果还没有 [`PHOTOS` 绑定](https://developers.cloudflare.com/r2/api/workers/workers-api-usage/)，在顶层配置中加入下列字段，将桶名改成实际名称。先提交该配置并确认 Cloudflare 部署成功。
+## 重试与维护
 
-   ```json
-   "r2_buckets": [
-     { "binding": "PHOTOS", "bucket_name": "lt-journal-photos" }
-   ]
-   ```
-
-3. 在 Cloudflare 创建[仅限这个桶、具有对象读写权限的 R2 访问密钥](https://developers.cloudflare.com/r2/api/tokens/)。把以下内容填入项目根目录的 `.env.local`，将占位符换成实际值。密钥只用于本机上传。Worker 通过绑定读取照片，无需这些密钥。
-
-   ```dotenv
-   CLOUDFLARE_ACCOUNT_ID=你的账户ID
-   R2_BUCKET=lt-journal-photos
-   R2_ACCESS_KEY_ID=访问密钥ID
-   R2_SECRET_ACCESS_KEY=访问密钥的机密值
-   SITE_URL=https://myblog.wangletao.workers.dev
-   ```
-
-4. 确认 Git 能向原仓库推送。`photos/` 和 `.env.local` 已被 Git 忽略。不要把原图放进 `public/`，也不要提交任何密钥。可以先用 `--check` 检查文件，再用 `--publish` 上线。
-
-## 中断、修改和下架
-
-- **上传中断**　修复网络或权限问题后重跑同一命令。脚本会跳过已校验的文件，尚未写入线上索引的图片无法通过 Worker 读取。
-- **推送失败**　修复 Git 登录或网络后重试。脚本允许补推上一次仅变更相册索引的提交。若有其他本地提交或远程更新，请先同步分支。
-- **线上验证超时**　检查 `myblog` 的构建记录、`PHOTOS` 绑定及 `SITE_URL`。如构建失败，先在 Cloudflare 重试部署，再运行同一命令核对。索引没有变化时不会产生空提交。
-- **修改或下架**　先将对应原图移出待发布目录，再编辑 `src/data/photos.json` 的标题或移除对应条目，按正常 Git 流程提交并推送。只移走原图不会自动下架。替换图片内容会新增条目，请按需下架旧图。
-- **清理存储**　下架后 Worker 将不再公开相应路径，已缓存的展示图可能仍可见。确认下架后可按条目中的两个路径手动清理 R2 对象，脚本不会自动删除。
-
-## 离线测试
-
-```sh
-node --test tests/photos.test.mjs
-```
-
-测试在临时目录生成图片并模拟 R2，检查定位信息清除、第六张中断后的续传、重复发布和访问范围，不会访问真实存储桶。
+- **旧照片保留。** 每次用线上目录合并本批照片，并重建完整发布目录。旧照片优先使用本地缓存，缺少时从相册站取回并核对。移动本地原图不会下架已发布的照片。相同相册里，同一展示内容重复发布会跳过。给文件改名不会覆盖已有标题。
+- **上传中断。** 重新运行相同命令。缺失旧图、目录异常或检测到线上变更时，脚本会停止。避免两台电脑同时发布。若强制退出后提示任务仍在执行，先确认没有发布进程，再移除空目录 `.cache/lt-photos/publishing/`。
+- **恢复上个版本。** 如果整批照片发错，先在 Cloudflare 控制台的 `lt-photos` 部署历史中核实并回滚到上一个正确版本。已缓存或被访客保存的图片可能依然存在。
+- **网络设置。** 在多账号环境可在本机 `gallery/.env.local` 指定 `CLOUDFLARE_ACCOUNT_ID`。使用本地代理时可设置 `HTTPS_PROXY` 和 `NODE_USE_ENV_PROXY=1`，并让 `NO_PROXY` 包含 `localhost,127.0.0.1`。切换网络后按需更新或移除代理设置。
+- **独立部署。** 根目录的 `wrangler.jsonc` 部署博客。相册发布脚本会使用 `gallery/wrangler.jsonc` 和专门生成的临时目录。不要把 `gallery/static/` 空站模板直接覆盖到已有照片的站点。
