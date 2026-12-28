@@ -1,0 +1,186 @@
+<div class="post-prose"><slot /></div>
+
+<dialog class="post-viewer" aria-label="图片预览">
+  <button type="button" aria-label="关闭预览" title="关闭预览">
+    <svg viewBox="0 0 24 24" fill="none" width="24" height="24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="m5 5 14 14M19 5 5 19"/>
+    </svg>
+  </button>
+</dialog>
+
+<script>
+  const prose = document.querySelector<HTMLElement>('.post-prose')!;
+  for (const pre of prose.querySelectorAll('pre')) {
+    const code = pre.querySelector('code');
+    if (!code) continue;
+    const frame = document.createElement('div');
+    frame.className = 'code-frame';
+    const toolbar = document.createElement('div');
+    toolbar.textContent = pre.dataset.language ?? '';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = '复制代码';
+    copy.setAttribute('aria-live', 'polite');
+    toolbar.append(copy);
+    pre.before(frame);
+    frame.append(toolbar, pre);
+
+    let reset: number;
+    copy.addEventListener('click', async () => {
+      window.clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        copy.textContent = '已复制';
+      } catch {
+        // Keep the code usable even when clipboard access is disabled.
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        copy.textContent = '请手动复制选中的代码';
+      }
+      reset = window.setTimeout(() => { copy.textContent = '复制代码'; }, 2400);
+    });
+  }
+
+  const viewer = document.querySelector<HTMLDialogElement>('.post-viewer')!;
+  viewer.addEventListener('click', () => viewer.close());
+  viewer.addEventListener('close', () => viewer.querySelector('img')?.remove());
+  for (const image of prose.querySelectorAll('img')) {
+    if (image.closest('a,button') || image.useMap) continue;
+    const target = image.closest('picture') ?? image;
+    const zoom = document.createElement('button');
+    zoom.className = 'image-zoom';
+    zoom.type = 'button';
+    zoom.setAttribute('aria-label', image.alt ? `放大查看，${image.alt}` : '放大查看图片');
+    zoom.setAttribute('aria-haspopup', 'dialog');
+    target.before(zoom);
+    zoom.append(target);
+    zoom.addEventListener('click', () => {
+      const preview = new Image();
+      preview.alt = image.alt;
+      if (image.srcset) {
+        preview.sizes = '98vw';
+        preview.srcset = image.srcset;
+      }
+      preview.src = image.currentSrc || image.src;
+      viewer.append(preview);
+      viewer.showModal();
+    });
+  }
+</script>
+
+<style is:global>
+  .post-prose {
+    grid-column: 1;
+    min-width: 0;
+    font: clamp(1.0625rem, 1.45vw, 1.15rem)/2 var(--song);
+    letter-spacing: 0.015em;
+    overflow-wrap: anywhere;
+  }
+  .post-prose :is(p, ul, ol, blockquote, pre, figure, table, .code-frame) { margin: 1.2em 0; }
+  .post-prose :is(h1, h2, h3, h4, h5, h6) {
+    font: 700 1.08em/1.55 var(--song);
+    margin: 1.9em 0 0.6em;
+    scroll-margin-top: 1.5rem;
+    text-wrap: balance;
+  }
+  .post-prose :is(h1, h2) { font-size: 1.4em; }
+  .post-prose h3 { font-size: 1.18em; }
+  .post-prose :is(ul, ol) { padding-left: 1.6em; }
+  .post-prose li::marker { color: var(--accent); }
+  .post-prose li + li { margin-top: 0.25em; }
+  .post-prose li :is(ul, ol) { margin-block: 0.25em; }
+  .post-prose a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  .post-prose a:hover { text-decoration-thickness: 2px; }
+  .post-prose blockquote {
+    margin-block: 1.8em;
+    border-left: 2px solid var(--accent);
+    padding: 0.1em 0 0.1em 1.15em;
+    color: var(--soft);
+  }
+  .post-prose > :first-child, .post-prose blockquote > :first-child { margin-top: 0; }
+  .post-prose > :last-child, .post-prose blockquote > :last-child { margin-bottom: 0; }
+  .post-prose hr { width: 4em; margin: 2.5em auto; border: 0; border-top: 1px solid var(--line); }
+  .post-prose :is(img, picture, video, iframe) { max-width: 100%; }
+  .post-prose :is(img, video) { height: auto; vertical-align: middle; }
+  .post-prose figcaption { color: var(--soft); font: 0.85em/1.7 var(--sans); text-align: center; margin-top: 0.6em; }
+  .post-prose table { display: block; overflow-x: auto; border-collapse: collapse; font: 0.9em/1.75 var(--sans); }
+  .post-prose :is(th, td) { padding: 0.5em 1em; border: 1px solid var(--line); min-width: 5em; }
+  .post-prose :is(th, :not(pre) > code, kbd) { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+  .post-prose :is(code, kbd, pre) {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    letter-spacing: 0;
+  }
+  .post-prose :is(:not(pre) > code, kbd) { padding: 0.15em 0.35em; border-radius: 0.25em; font-size: 0.87em; }
+  .post-prose pre { overflow-x: auto; font-size: 0.9rem; line-height: 1.75; padding: 1rem; tab-size: 2; }
+  .post-prose .code-frame { overflow: hidden; border: 1px solid var(--line); border-radius: 0.4rem; }
+  .post-prose .code-frame pre { margin: 0; }
+  .post-prose .code-frame > div {
+    display: flex;
+    align-items: center;
+    font: 0.8rem/1.6 var(--sans);
+    color: var(--soft);
+    padding-left: 1rem;
+  }
+  .post-prose .code-frame button {
+    margin-left: auto;
+    padding: 0.65rem 1rem;
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    outline-offset: -3px;
+  }
+  .post-prose .code-frame button:hover { color: var(--accent); }
+  html[data-theme="dark"] .post-prose :is(pre.astro-code, pre.astro-code span) {
+    color: var(--shiki-dark, inherit) !important;
+    background-color: var(--shiki-dark-bg, transparent) !important;
+  }
+  .post-prose .image-zoom {
+    display: inline-block;
+    vertical-align: middle;
+    max-width: 100%;
+    cursor: zoom-in;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    line-height: 0;
+  }
+  html:has(.post-viewer[open]) { overflow: hidden; }
+  .post-viewer[open] {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-out;
+  }
+  .post-viewer::backdrop { background: rgb(16 16 14 / 94%); }
+  .post-viewer img { max-width: 98vw; max-height: 95dvh; object-fit: contain; }
+  .post-viewer button {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 60%);
+    color: white;
+    cursor: pointer;
+  }
+</style>

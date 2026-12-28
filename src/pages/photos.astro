@@ -1,0 +1,247 @@
+---
+import Layout from '../layouts/Layout.astro';
+import manifest from '../data/photos.json';
+
+interface Photo {
+  id: string;
+  album: string;
+  title: string;
+  width: number;
+  height: number;
+  thumb: string;
+  large: string;
+}
+
+const photos: Photo[] = manifest;
+const albums = Array.from(Map.groupBy(photos, photo => photo.album));
+---
+
+<Layout title="光影">
+  <div class="page-section">
+    <h1 class="page-title">光影</h1>
+
+    {!photos.length && (
+      <div class="quiet">
+        <svg viewBox="0 0 320 172" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="219" cy="42" r="14" fill="var(--accent)" stroke="none" opacity=".85" />
+          <g opacity=".28">
+            <path d="M8 103q12-3 24-13l9-2 7-8 6 2 14-17 8 6 6-2 25 22 14 4m59-12 23-14 9-10 7 1 13-11 7 3 12-18 4 1 7 13 5 1 14 22 7 2 17 15" />
+            <path d="m232 65 11-10 10-20m-9 33 8-9 4-16m9 13 6 14 6 5M41 102l18-16 9-21m-3 24 8-13" />
+            <path d="M16 106h43m-22 4h43m132-15h44m-31 9h57m-19 5h37M81 93h46m94-19h30" />
+          </g>
+          <path fill="currentColor" stroke="none" opacity=".08" d="M20 106q19-1 39-15l6 2 23-13 9 9 20 8v9zm182-10 33-12 10-7 8 1 6-6 28 17 11 3zM75 139q101-9 171-1-59 12-171 1" />
+          <g opacity=".6">
+            <path d="M75 40q4 0 6 3 2-5 7-6m5-6q2 0 4 2 2-3 5-4M56 52q3 0 5 2 2-4 5-4" />
+            <path d="m52 108 26-9 12-9 19 7m104 2 23-10 6 1 14-11 11 6 10 2 17 9m-61 1h75M54 138l40-2m-14-5h27m-14 11h56m50-1h46m-25-5 48 1" />
+          </g>
+          <g stroke-width="1.6" fill="var(--paper)">
+            <rect x="112" y="59" width="23" height="8" rx="2" />
+            <rect x="185" y="57" width="22" height="10" rx="2" />
+            <path d="M107 66h105q6 0 6 6v57q0 6-6 6H107q-5 0-5-6V72q0-6 5-6Z" />
+            <path d="M102 81h116m-116 44h116" />
+            <path d="M135 80v-9l8-18q1-3 5-3h23q5 0 6 3l9 19v8" />
+            <circle cx="160" cy="100" r="31" />
+            <circle cx="160" cy="100" r="26" />
+            <circle cx="160" cy="100" r="20" />
+          </g>
+          <path d="m107 84 1 38m3-38 1 38m2-38 1 38m2-38 1 38m82-37 1 36m3-36v36m4-36v36m4-36v36m-96-60v3m4-3v3m4-3v3m4-3v3m60-4v4m4-4v4m4-4v4m4-4v4m4-4v4M149 55h21m-24 3h27m-17 26q-11 3-12 13m31 5q-2 12-14 14m-34-14q1 19 20 29m37-54q9 9 9 19" opacity=".65" />
+          <path d="M140 103q25 16 40-6a20 20 0 0 1-40 6ZM104 68h31l-3 9h-28z" fill="currentColor" opacity=".12" stroke="none" />
+          <circle cx="124" cy="74" r="3" stroke="none" fill="var(--accent)" />
+          <rect x="191" y="70" width="20" height="7" rx="1" />
+          <path d="M194 73h13m-13 2h13" opacity=".6" />
+        </svg>
+        <p>还没有照片。</p>
+      </div>
+    )}
+
+    {albums.length > 1 && (
+      <nav class="album-index" aria-label="相册索引">
+        {albums.map(([name], index) => <a href={`#album-${index}`}>{name}</a>)}
+      </nav>
+    )}
+    {albums.map(([name, items], index) => (
+      <section class="album" aria-labelledby={`album-${index}`}>
+        <h2 id={`album-${index}`}>{name}<small>{items.length} 张</small></h2>
+        <div class="photo-grid">
+          {items.map(({ title, thumb, large, width, height }) => (
+            <a href={large} title={title}>
+              <img src={thumb} width={width} height={height} alt={title} loading="lazy" decoding="async" />
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+
+  {photos.length > 0 && (
+    <dialog class="photo-viewer" aria-label="浏览照片">
+      <form method="dialog">
+        <button aria-label="关闭大图" class="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
+        </button>
+      </form>
+      <div class="photo-stage"></div>
+      <p class="photo-caption" aria-live="polite" aria-atomic="true"></p>
+      <button type="button" aria-label="上一张" class="previous">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
+      </button>
+      <button type="button" aria-label="下一张" class="next">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+      </button>
+    </dialog>
+  )}
+
+  <script>
+    const viewer = document.querySelector<HTMLDialogElement>('.photo-viewer');
+    // Real image links remain usable in older browsers and without JavaScript.
+    if (viewer && typeof viewer.showModal === 'function') {
+      const stage = viewer.querySelector<HTMLElement>('.photo-stage')!;
+      const caption = viewer.querySelector<HTMLElement>('.photo-caption')!;
+      const previous = viewer.querySelector<HTMLButtonElement>('.previous')!;
+      const next = viewer.querySelector<HTMLButtonElement>('.next')!;
+      let links: HTMLAnchorElement[] = [];
+      let current = 0;
+
+      function show(index: number) {
+        current = (index + links.length) % links.length;
+        const link = links[current];
+        const thumb = link.querySelector('img')!;
+        const preview = thumb.cloneNode() as HTMLImageElement;
+        preview.loading = 'eager';
+        stage.replaceChildren(preview);
+        const image = new Image();
+        image.alt = thumb.alt;
+        // Ignore late responses after a swipe or after the viewer closes.
+        image.addEventListener('load', () => preview.replaceWith(image), { once: true });
+        image.addEventListener('error', () => {
+          if (!preview.isConnected) return;
+          caption.textContent = `${thumb.alt} · 高清图暂时无法加载`;
+        }, { once: true });
+        image.src = link.href;
+        caption.textContent = `${thumb.alt}　${current + 1} / ${links.length}`;
+        previous.hidden = next.hidden = links.length < 2;
+      }
+
+      for (const grid of document.querySelectorAll('.photo-grid')) {
+        const album = Array.from(grid.querySelectorAll('a'));
+        album.forEach((link, index) => {
+          link.setAttribute('aria-haspopup', 'dialog');
+          link.addEventListener('click', event => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            event.preventDefault();
+            links = album;
+            show(index);
+            viewer.showModal();
+          });
+        });
+      }
+
+      previous.addEventListener('click', () => show(current - 1));
+      next.addEventListener('click', () => show(current + 1));
+      viewer.addEventListener('keydown', event => {
+        if (links.length < 2 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        show(current + (event.key === 'ArrowLeft' ? -1 : 1));
+      });
+      viewer.addEventListener('click', event => {
+        if (event.target === viewer || event.target === stage) viewer.close();
+      });
+      viewer.addEventListener('close', () => stage.replaceChildren());
+
+      let start: Touch | undefined;
+      stage.addEventListener('touchstart', event => {
+        start = event.touches.length === 1 ? event.touches[0] : undefined;
+      }, { passive: true });
+      stage.addEventListener('touchend', event => {
+        if (!start || links.length < 2) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - start.clientX;
+        const dy = end.clientY - start.clientY;
+        start = undefined;
+        if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.4)) show(current + (dx < 0 ? 1 : -1));
+      });
+    }
+  </script>
+</Layout>
+
+<style>
+  .quiet {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    padding: clamp(3rem, 9vh, 6rem) 0 clamp(5rem, 13vh, 9rem);
+  }
+  .quiet svg { width: min(74%, 18rem); height: auto; }
+  .quiet p { margin: 0; color: var(--soft); font: 1.1rem/1.8 var(--song); letter-spacing: 0.08em; }
+  .album-index { display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; color: var(--soft); }
+  .album-index a { overflow-wrap: anywhere; }
+  .album-index a:hover { color: var(--accent); }
+  .album { margin-top: 2.8rem; }
+  .album h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    scroll-margin-top: 1.5rem;
+    margin: 0 0 1.2rem;
+    font: 600 1.4rem/1.6 var(--song);
+    overflow-wrap: anywhere;
+  }
+  .album small { color: var(--soft); font: 0.85rem/1.5 var(--sans); white-space: nowrap; }
+  .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.5rem, 1.6vw, 1rem); }
+  .photo-grid a { overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, var(--paper)); cursor: zoom-in; }
+  .photo-grid img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  @media (prefers-reduced-motion: no-preference) {
+    .photo-grid img { transition: transform 0.4s ease; }
+    .photo-grid a:hover img { transform: scale(1.035); }
+  }
+  :global(html:has(.photo-viewer[open])) { overflow: hidden; }
+  .photo-viewer:not([open]) { display: none; }
+  .photo-viewer[open] {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 1rem;
+    background: transparent;
+    color: #fff;
+    border: 0;
+  }
+  .photo-viewer::backdrop { background: rgb(14 15 13 / 96%); }
+  .photo-viewer form { position: absolute; top: 1rem; right: 1rem; }
+  .photo-stage {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    touch-action: pan-y pinch-zoom;
+  }
+  .photo-stage :global(img) { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+  .photo-caption {
+    text-align: center;
+    margin: 1rem 3.25rem 0;
+    font: 0.95rem/1.6 var(--sans);
+    overflow-wrap: anywhere;
+  }
+  .photo-viewer button:not([hidden]) {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: white;
+    background: rgb(0 0 0 / 55%);
+    cursor: pointer;
+  }
+  .photo-viewer button:hover { background: #383934; }
+  .photo-viewer svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 1.6; fill: none; }
+  .previous, .next { position: absolute; top: calc(50% - 1.375rem); }
+  .previous { left: 1rem; }
+  .next { right: 1rem; }
+  @media (max-width: 40rem) {
+    .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .photo-viewer[open] { padding: 0; }
+    .previous, .next { top: auto; bottom: 0.75rem; }
+    .photo-caption { align-self: center; margin: 1.4rem 4.5rem; }
+  }
+</style>

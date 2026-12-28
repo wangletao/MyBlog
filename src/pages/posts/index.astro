@@ -1,0 +1,78 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getPosts, themes } from '../../lib/posts';
+const posts = await getPosts();
+const topics = [...new Set([...themes, ...posts.flatMap(p => p.data.topics)])];
+const stamp = (date: Date) => date.toLocaleDateString('sv-SE', {timeZone:'Asia/Shanghai'});
+const years = [...new Set(posts.map(p => stamp(p.data.date).slice(0,4)))];
+---
+<Layout title="文章">
+  <div class="page-section">
+    <h1 class="page-title">文章</h1>
+    <div class="filters" role="group" aria-label="按主题筛选">
+      {['全部', ...topics].map((topic, i) => (
+        <button type="button" data-topic={i ? topic : ''} aria-pressed={i === 0}>{topic}</button>
+      ))}
+    </div>
+    <p id="empty" role="status" hidden>这个主题下还没有文章。</p>
+    {years.map(year => (
+      <section class="year">
+        <h2>{year}</h2>
+        {posts.filter(p => stamp(p.data.date).startsWith(year)).map(({id, data}) => (
+          <a href={`/posts/${id}/`} data-topics={JSON.stringify(data.topics)}>
+            <time datetime={data.date.toISOString()}>{stamp(data.date).slice(5).replace('-', '.')}</time>
+            <span>{data.title}</span>
+            <small>{data.topics.join(' · ')}</small>
+          </a>
+        ))}
+      </section>
+    ))}
+  </div>
+</Layout>
+
+<script>
+  const filters = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-topic]'));
+  const years = Array.from(document.querySelectorAll<HTMLElement>('.year'));
+  function applyTopic() {
+    const query = new URL(location.href).searchParams.get('topic');
+    const active = filters.find(b => b.dataset.topic === query) ?? filters[0];
+    filters.forEach(b => b.setAttribute('aria-pressed', String(b === active)));
+    for (const year of years) {
+      for (const post of year.querySelectorAll<HTMLAnchorElement>('[data-topics]')) {
+        post.hidden = !!active.dataset.topic && !JSON.parse(post.dataset.topics!).includes(active.dataset.topic);
+      }
+      year.hidden = !year.querySelector('a:not([hidden])');
+    }
+    document.getElementById('empty')!.hidden = years.some(year => !year.hidden);
+  }
+  for (const button of filters) {
+    button.addEventListener('click', () => {
+      const url = new URL(location.href);
+      if (button.dataset.topic) url.searchParams.set('topic', button.dataset.topic);
+      else url.searchParams.delete('topic');
+      history.pushState(null, '', url);
+      applyTopic();
+    });
+  }
+  window.addEventListener('popstate', applyTopic);
+  applyTopic();
+</script>
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: .4rem .8rem }
+  .filters button { border-radius: 4px; padding: .38rem .9rem; font-size: .94rem }
+  .filters [aria-pressed=true] { color: var(--paper); background: var(--accent) }
+  .year, #empty { margin-top: 2.6rem }
+  #empty { color: var(--soft) }
+  h2 { display: flex; align-items: center; gap: 1.5rem; font: italic 1.65rem Georgia,serif; color: var(--accent); margin-bottom: .8rem }
+  h2::after { content: ''; flex: 1; border-bottom: 1px solid var(--line) }
+  .year a { display: flex; align-items: baseline; gap: 1.7rem; padding: 1.25rem 0; font: 600 1.25rem/1.6 var(--song); overflow-wrap: anywhere }
+  .year a+a { border-top: 1px dashed var(--line) }
+  time { font: 1rem Georgia,serif; color: var(--soft); flex: none }
+  small { margin-left: auto; font: .875rem var(--sans); color: var(--soft) }
+  @media(max-width: 600px){
+    .filters { gap: .6rem .3rem }
+    .filters button { padding: .42rem .62rem; font-size: .875rem }
+    .year a { gap: 1.1rem }
+    small { display: none }
+  }
+</style>

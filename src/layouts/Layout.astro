@@ -1,0 +1,81 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  type?: 'website' | 'article';
+  date?: Date;
+}
+const { title, description = '于方寸之间，记录所见、所思、所行。LT 的技术笔记、AI 与产品思考、生活随笔和摄影。', type = 'website', date } = Astro.props;
+const fullTitle = title ? `${title} · LT手记` : 'LT手记';
+const path = Astro.url.pathname;
+const links = [['/', '首页'], ['/posts/', '文章'], ['/photos/', '光影'], ['/about/', '关于']];
+const canonical = new URL(path, Astro.site);
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="author" content="LT" />
+    <title>{fullTitle}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title="LT手记" href="/rss.xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/mountains.webp', Astro.site)} />
+    {date && <meta property="article:published_time" content={date.toISOString()} />}
+    <script is:inline>
+      (() => {
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        let preference;
+        try { preference = localStorage.getItem('lt-theme') } catch {}
+        function apply() {
+          document.documentElement.dataset.theme = preference || (system.matches ? 'dark' : 'light');
+        }
+        apply();
+        system.addEventListener('change', apply);
+        document.addEventListener('DOMContentLoaded', () => {
+          document.getElementById('theme').addEventListener('click', () => {
+            preference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            apply();
+            try { localStorage.setItem('lt-theme', preference) } catch {}
+          });
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <header class="mast wrap">
+      <a href="/" class="brand" aria-label="LT手记 首页">
+        <img src="/favicon.svg" width="39" height="39" alt="LT" />手记
+      </a>
+      <nav aria-label="主导航">
+        {links.map(([href, label]) => (
+          <a href={href} aria-current={(href === '/' ? path === href : path.startsWith(href)) ? 'page' : undefined}>{label}</a>
+        ))}
+        <a href="/search/" aria-label="搜索" title="搜索" aria-current={path === '/search/' ? 'page' : undefined}>
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg>
+        </a>
+      </nav>
+      <button id="theme" type="button" aria-label="切换深浅模式" title="切换深浅模式">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20.7 14.25A9 9 0 0 1 9.75 3.3 9 9 0 1 0 20.7 14.25Z"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
+      </button>
+    </header>
+    <main class="wrap" id="main"><slot /></main>
+    <footer class="colophon wrap">
+      <span>© {new Date().getFullYear()} LT手记</span>
+      <a href="https://github.com/wangletao/MyBlog" title="查看网站源码">GitHub</a>
+      <a href="/rss.xml" title="订阅文章">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="1.4" fill="currentColor"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></svg>RSS
+      </a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="关于">
+  <article class="page-section">
+    <h1 class="page-title">关于</h1>
+    <p>你好，我是 LT。</p>
+    <p>这里是我的个人手记。写代码时碰到的问题，用过一阵子才看懂的产品设计，还有 AI 给日常工作带来的变化，我都想在这里慢慢记下来。</p>
+    <p>生活里的小事也值得占一页。可以用文字讲清的，收进<a href="/posts/">文章</a>里。想起某一刻的光，就去翻翻<a href="/photos/">光影</a>。</p>
+    <p>第一次来，可以从<a href="/posts/hello-world/">《你好，世界》</a>读起。也欢迎通过 <a href="/rss.xml">RSS</a> 订阅。</p>
+    <p class="signature">LT <img src="/favicon.svg" width="25" height="25" alt="" /></p>
+  </article>
+</Layout>
+<style>
+  article { max-width: 650px; font: 1.15rem/2.1 var(--song) }
+  p { margin: 1.2em 0 }
+  a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28rem }
+  .signature { display: flex; gap: .55rem; align-items: center; justify-content: end; font: italic 1.6rem Georgia,serif }
+  img { transform: rotate(-5deg) }
+</style>
