@@ -1,0 +1,135 @@
+---
+const modes = [
+  { id: 'system', name: '跟随系统', path: 'M4 4h16a2 2 0 0 1 2 2v10H2V6a2 2 0 0 1 2-2ZM12 16v4m-5 0h10' },
+  { id: 'light', name: '浅色', path: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2' },
+  { id: 'dark', name: '深色', path: 'M20.7 14.25A9 9 0 0 1 9.75 3.3 9 9 0 1 0 20.7 14.25Z' },
+];
+---
+<details class="theme-picker">
+  <summary id="theme" title="选择外观" aria-controls="theme-options">
+    {modes.map(({id, name, path}) => (
+      <span class={id}>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
+        <span class="visually-hidden">选择外观，当前为{name}</span>
+      </span>
+    ))}
+  </summary>
+  <fieldset id="theme-options">
+    <legend class="visually-hidden">外观</legend>
+    {modes.map(({id, name, path}) => (
+      <label>
+        <input class="visually-hidden" type="radio" value={id} id={`theme-${id}`} name="theme-mode" />
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
+        {name}
+        <svg class="check" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>
+      </label>
+    ))}
+  </fieldset>
+</details>
+
+<script>
+  const picker = document.querySelector<HTMLDetailsElement>('.theme-picker')!;
+  const trigger = picker.querySelector('summary')!;
+  function closePicker() {
+    picker.open = false;
+    trigger.focus({ preventScroll: true });
+  }
+  picker.addEventListener('keydown', event => {
+    if (!picker.open) return;
+    if (event.key === 'Escape' || (event.key === 'Enter' && event.target instanceof HTMLInputElement)) {
+      event.preventDefault();
+      closePicker();
+    }
+  });
+  // Arrow keys can preview each native radio choice without dismissing the panel.
+  picker.addEventListener('click', event => {
+    if (event.target instanceof HTMLInputElement && event.detail > 0) closePicker();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (picker.open && event.target instanceof Node && !picker.contains(event.target)) picker.open = false;
+  });
+  document.addEventListener('focusin', event => {
+    if (picker.open && event.target instanceof Node && !picker.contains(event.target)) picker.open = false;
+  });
+</script>
+
+<style>
+  .theme-picker {
+    position: relative;
+    margin-left: clamp(1.5rem, 3vw, 2.25rem);
+    flex: none;
+    line-height: 1;
+  }
+  :global(html:not([data-theme-mode])) .theme-picker { display: none }
+  summary {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none }
+  summary::before {
+    content: '';
+    position: absolute;
+    left: clamp(-1.125rem,-1.5vw,-.75rem);
+    height: 15px;
+    border-left: 1px solid var(--line);
+  }
+  summary::after { content: ''; position: absolute; inset: 0 -10px }
+  summary > span { display: none }
+  :global([data-theme-mode='system']) .system,
+  :global([data-theme-mode='light']) .light,
+  :global([data-theme-mode='dark']) .dark { display: flex }
+  .theme-picker[open] summary, summary:hover { color: var(--accent) }
+  svg { stroke-linejoin: round }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  fieldset {
+    position: absolute;
+    inset: calc(100% + 6px) -8px auto auto;
+    z-index: 20;
+    width: 156px;
+    padding: 5px;
+    margin: 0;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgb(28 23 14 / .11);
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding-inline: .75rem;
+    min-height: 44px;
+    cursor: pointer;
+    border-radius: 6px;
+    font: 500 .91rem/1.4 var(--sans);
+  }
+  label:hover { background: color-mix(in srgb, var(--ink) 5%, transparent) }
+  label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px }
+  label:has(:checked) { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent) }
+  .check { margin-left: auto; visibility: hidden }
+  input:checked ~ .check { visibility: visible }
+  @media(max-width: 700px) {
+    .theme-picker { margin-left: 1rem }
+    summary::before { display: none }
+    summary, summary svg { width: 18px }
+    summary::after { inset-inline: -7px -10px }
+  }
+  @media(max-width: 390px) {
+    .theme-picker { margin-left: .6rem }
+    summary::after { left: -4px }
+  }
+</style>

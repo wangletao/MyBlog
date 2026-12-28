@@ -44,9 +44,9 @@ a:hover, button:hover { color: var(--accent) }
 .skip:focus { top: 1rem }
 .wrap { width: min(1040px, 88%); margin-inline: auto }
 main.wrap { flex: 1 }
-.mast, .mast nav, .brand, .mast a, #theme, .colophon, .colophon a { display: flex; align-items: center }
+.mast, .mast nav, .brand, .mast a, .colophon, .colophon a { display: flex; align-items: center }
 .mast { height: 99px; border-bottom: 1px solid var(--line) }
-.mast a, #theme { justify-content: center; min-height: 44px }
+.mast a { justify-content: center; min-height: 44px }
 .brand { margin-right: auto; gap: 10px; font: 700 26px/1 var(--song); letter-spacing: .07em; white-space: nowrap }
 .brand img { transform: rotate(-4deg) }
 .mast nav { gap: clamp(1.45rem, 3.3vw, 2.7rem); font: 600 17px/1 var(--song); letter-spacing: .08em }
@@ -57,9 +57,6 @@ main.wrap { flex: 1 }
   background: currentColor; border-radius: 50% 25%; transform: rotate(-4deg);
 }
 .mast svg, .colophon svg { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; fill: none }
-#theme { margin-left: clamp(1.5rem, 3vw, 2.25rem); position: relative }
-#theme::before { content: ''; position: absolute; left: clamp(-1.125rem,-1.5vw,-.75rem); height: 15px; border-left: 1px solid var(--line) }
-html:not([data-theme='dark']) .sun, html[data-theme='dark'] .moon { display: none }
 .colophon { gap: 1.6rem; border-top: 1px solid var(--line); min-height: 88px; font: 13px/1.6 var(--sans); color: var(--soft); letter-spacing: .03em }
 .colophon span { margin-right: auto }
 .colophon a { min-height: 42px; gap: .35rem }
@@ -71,16 +68,13 @@ html:not([data-theme='dark']) .sun, html[data-theme='dark'] .moon { display: non
   .brand { font-size: 21px; gap: 6px }
   .brand img { width: 32px; height: 32px }
   .mast nav { font-size: 15px; gap: clamp(.7rem, 3.6vw, 1.5rem); letter-spacing: .02em }
-  #theme { margin-left: 1rem }
-  #theme::before { display: none }
-  .mast nav svg, #theme svg { width: 18px }
+  .mast nav svg { width: 18px }
   .colophon { min-height: 70px; gap: 1rem }
 }
 @media(max-width: 390px) {
   .brand { font-size: 18px; gap: 4px }
   .brand img { width: 28px; height: 28px }
   .mast nav { gap: 2.6vw; font-size: 14px }
-  #theme { margin-left: .6rem }
 }
 @media(prefers-reduced-motion: reduce) {
   *, *::after, *::before { transition: none !important; scroll-behavior: auto !important; animation: none !important }
